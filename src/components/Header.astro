@@ -1,0 +1,31 @@
+---
+import FutureLink from "./FutureLink.astro";
+import BranchPicker from "./BranchPicker.astro";
+const note = "Розділ у розробці";
+const items = [
+  { href: "#family", label: "Послуги" },
+  { href: "#prices", label: "Ціни" },
+  { href: "#lab", label: "Лабораторія" },
+  { future: true, label: "Лікарі" },
+  { href: "#contacts", label: "Філії" },
+];
+---
+<header class="site-header" data-rec="R-004,R-001">
+  <div class="container site-header__row">
+    <a class="logo" href="#top" aria-label="Кредоклінік — на початок сторінки">
+      <img src="/img/logo.webp" width="409" height="195" alt="CREDO CLINIC — клініка доказової медицини" />
+    </a>
+    <nav class="nav" aria-label="Головне меню">
+      <ul class="nav__list nav__list--wide">
+        {items.map((i) => <li>{i.future ? <FutureLink note={note}>{i.label}</FutureLink> : <a href={i.href}>{i.label}</a>}</li>)}
+      </ul>
+      <details class="nav__menu">
+        <summary class="nav__burger"><span class="visually-hidden">Меню</span><span class="nav__bars" aria-hidden="true"></span></summary>
+        <ul class="nav__list nav__list--panel">
+          {items.map((i) => <li>{i.future ? <FutureLink note={note}>{i.label}</FutureLink> : <a href={i.href}>{i.label}</a>}</li>)}
+        </ul>
+      </details>
+    </nav>
+    <BranchPicker class="site-header__book" align="end" />
+  </div>
+</header>

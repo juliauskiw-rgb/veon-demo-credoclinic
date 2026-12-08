@@ -1,0 +1,21 @@
+---
+// "Записатися": a no-JS <details> disclosure with a choice of branch. Each option is a real tel: link.
+interface Props { label?: string; class?: string; rec?: string; align?: "start" | "end" }
+const { label = "Записатися", class: cls, rec, align = "start" } = Astro.props;
+---
+<details class:list={["picker", cls]} data-rec={rec} data-align={align}>
+  <summary class="btn">{label}<span class="btn__chev" aria-hidden="true"></span></summary>
+  <div class="picker__panel">
+    <p class="picker__title">Оберіть філію й зателефонуйте</p>
+    <a class="picker__opt" href="tel:+380509113300">
+      <span class="picker__city">Ужгород</span>
+      <span class="picker__tel">+38 (050) 911-33-00</span>
+      <span class="picker__hrs">Пн–Пт 8:00–19:00, Сб 8:00–16:00</span>
+    </a>
+    <a class="picker__opt" href="tel:+380959113344">
+      <span class="picker__city">Нересниця</span>
+      <span class="picker__tel">+38 (095) 911-33-44</span>
+      <span class="picker__hrs">Пн–Сб 8:00–14:00</span>
+    </a>
+  </div>
+</details>

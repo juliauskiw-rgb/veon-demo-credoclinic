@@ -1,0 +1,368 @@
+---
+import Base from "../layouts/Base.astro";
+import Section from "../components/Section.astro";
+import FutureLink from "../components/FutureLink.astro";
+import Header from "../components/Header.astro";
+import BranchPicker from "../components/BranchPicker.astro";
+import "../styles/site.css";
+
+const note = "Розділ у розробці";
+const TG = "https://t.me/credoclinic_uz";
+const MSG = "https://m.me/Credoclinic";
+const map = (q: string) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+
+const title = "Кредоклінік — клініка доказової медицини в Ужгороді та Нересниці";
+const description = "Сімейний лікар і педіатр від 700 грн, власна лабораторія, Check-Up і скринінг 40+. Дві філії: Ужгород, Капушанська 6А, і Нересниця. Запис за телефоном.";
+
+const ldJson = {
+  "@context": "https://schema.org",
+  "@type": "MedicalClinic",
+  name: "Кредоклінік (Credo Clinic)",
+  description,
+  department: [
+    {
+      "@type": "MedicalClinic", name: "Кредоклінік — Ужгород", telephone: "+380509113300",
+      address: { "@type": "PostalAddress", streetAddress: "вул. Капушанська, 6А", addressLocality: "Ужгород", postalCode: "88000", addressCountry: "UA" },
+      openingHoursSpecification: [
+        { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "19:00" },
+        { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "08:00", closes: "16:00" },
+      ],
+    },
+    {
+      "@type": "MedicalClinic", name: "Кредоклінік — Нересниця", telephone: "+380959113344",
+      address: { "@type": "PostalAddress", streetAddress: "вул. Грушевського, 30", addressLocality: "Нересниця", addressRegion: "Тячівський район", postalCode: "90540", addressCountry: "UA" },
+      openingHoursSpecification: [
+        { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], opens: "08:00", closes: "14:00" },
+      ],
+    },
+  ],
+};
+
+// Hours on the day ruler: 8:00–19:00, i.e. 11 hours.
+const ticks = [
+  { h: "8:00", p: 0 }, { h: "10:00", p: 18.18 }, { h: "12:00", p: 36.36 },
+  { h: "14:00", p: 54.55 }, { h: "16:00", p: 72.73 }, { h: "19:00", p: 100 },
+];
+
+type Row = { name: string; meta?: string };
+const kids: Row[] = [
+  { name: "Педіатр", meta: "первинний прийом — 700 грн" },
+  { name: "Медогляд за 1 день", meta: "з довідкою 086-1/о" },
+  { name: "Пакет «САДОЧОК»", meta: "1 650 грн" },
+  { name: "Пакет «ШКОЛА»", meta: "2 000 грн" },
+  { name: "Вакцинація дітей" },
+  { name: "Baby Time", meta: "програма для немовлят" },
+];
+const adults: Row[] = [
+  { name: "Сімейний лікар", meta: "первинний прийом — 700 грн" },
+  { name: "Вузькі спеціалісти", meta: "від 900 грн" },
+  { name: "Діагностика", meta: "УЗД, рентген, ендоскопія" },
+  { name: "Радіохірургія", meta: "хірургія одного дня" },
+  { name: "Ведення вагітності" },
+  { name: "Вакцинація дорослих" },
+];
+const over40: Row[] = [
+  { name: "Національний скринінг здоров'я 40+", meta: "безкоштовно" },
+  { name: "Check-Up: скринінгові програми" },
+  { name: "Check-Up: цільові програми" },
+  { name: "DEXA-денситометрія" },
+];
+const panels = [
+  { id: "kids", tab: "Дитина", h: "Дитині — медогляд і лікар за один візит", lead: "Педіатр, обов'язкові аналізи, ЕКГ і довідка 086-1/о для садочка чи школи.", rows: kids },
+  { id: "adults", tab: "Дорослий", h: "Дорослому — лікар, який не призначає зайвого", lead: "Сімейний лікар, вузькі спеціалісти й діагностика в тій самій клініці.", rows: adults },
+  { id: "over40", tab: "40+", h: "Скринінг 40+ — безкоштовно", lead: "Достатньо повідомлення в Дії й запису до клініки. Для поглибленої перевірки є Check-Up.", rows: over40 },
+];
+
+const prices = [
+  { n: "Сімейний лікар", s: "первинний / повторний прийом", v: "700 / 600 грн" },
+  { n: "Педіатр", s: "первинний / повторний прийом", v: "700 / 600 грн" },
+  { n: "Дитячий невролог", s: "первинний прийом", v: "900 грн" },
+  { n: "Вузькі спеціалісти", s: "первинний прийом; повторний — 750 грн у гінеколога, кардіолога, терапевта", v: "900 / 750 грн" },
+  { n: "Пакет «САДОЧОК»", s: "педіатр + обов'язкові аналізи", v: "1 650 грн", old: "1 860" },
+  { n: "Пакет «ШКОЛА»", s: "педіатр, аналізи, ЕКГ", v: "2 000 грн", old: "2 260" },
+];
+
+const labRows: Row[] = [
+  { name: "Лабораторія", meta: "власна, результати того ж дня" },
+  { name: "УЗД" },
+  { name: "Цифровий рентген" },
+  { name: "DEXA-денситометрія", meta: "оцінка щільності кісток" },
+  { name: "Гастро- та колоноскопія" },
+  { name: "Функціональна діагностика" },
+];
+
+const directions: Row[] = [
+  { name: "Консультації лікарів", meta: "сімейний, педіатр, вузькі спеціалісти" },
+  { name: "Діагностика", meta: "УЗД, рентген, DEXA, ендоскопія" },
+  { name: "Вакцинація", meta: "діти й дорослі" },
+  { name: "Радіохірургія", meta: "новоутворення шкіри, гінекологія, урологія" },
+  { name: "Ортопедія і корсети Шено" },
+  { name: "Реабілітація", meta: "ударно-хвильова терапія" },
+  { name: "Ведення вагітності" },
+  { name: "Патоморфологія" },
+  { name: "Генетичні дослідження" },
+  { name: "Косметологія" },
+];
+
+const branches = [
+  { city: "Ужгород", addr: "вул. Капушанська, 6А, 88000", tel: "+380509113300", telv: "+38 (050) 911-33-00", visit: "Пн–Пт 8:00–19:00, Сб 8:00–16:00", lab: "Пн–Пт 8:00–16:00, Сб 8:00–12:00", q: "Ужгород, вул. Капушанська, 6А" },
+  { city: "Нересниця", addr: "вул. Грушевського, 30, Тячівський район, 90540", tel: "+380959113344", telv: "+38 (095) 911-33-44", visit: "Пн–Сб 8:00–14:00", lab: "Пн–Сб 8:00–12:00", q: "Нересниця, вул. Грушевського, 30" },
+];
+---
+<Base lang="uk" title={title} description={description} rec="R-002,R-009">
+  <Fragment slot="head">
+    <link rel="preload" href="/fonts/piazzolla-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/golos-text-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" as="image" href="/img/reception-portrait-720.webp" imagesrcset="/img/reception-portrait-480.webp 480w, /img/reception-portrait-720.webp 720w" imagesizes="(min-width: 900px) 40vw, 100vw" fetchpriority="high" />
+    <script type="application/ld+json" set:html={JSON.stringify(ldJson)} />
+  </Fragment>
+  <Header slot="header" />
+
+  <Section id="hero" class="hero">
+    <div class="container hero__grid">
+      <div class="hero__text">
+        <h1 data-rec="R-005">Клініка доказової медицини для всієї родини в Ужгороді та Нересниці</h1>
+        <p class="lead">Сімейний лікар і педіатр від 700 грн, власна лабораторія, результати аналізів того ж дня. Дві філії: Ужгород і Нересниця.</p>
+        <div class="hero__book" data-rec="R-001">
+          <BranchPicker />
+          <a class="link" href={TG} rel="noopener">Написати в Telegram <span class="link__arrow" aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero__calls" data-rec="R-001">
+          <p class="hero__calls-label">Записатися за телефоном</p>
+          <a class="btn" href="tel:+380509113300">Ужгород · +38 (050) 911-33-00</a>
+          <a class="btn btn--outline" href="tel:+380959113344">Нересниця · +38 (095) 911-33-44</a>
+          <a class="link" href={TG} rel="noopener">Написати в Telegram <span class="link__arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <figure class="hero__figure" data-rec="R-011">
+        <picture>
+          <source type="image/webp" srcset="/img/reception-portrait-480.webp 480w, /img/reception-portrait-720.webp 720w" sizes="(min-width: 900px) 40vw, 100vw" />
+          <img src="/img/reception-portrait-720.webp" width="720" height="900" fetchpriority="high" decoding="async" alt="Приймальна Кредоклінік: стійка адміністратора на тлі дерев'яних рейок із логотипом клініки" />
+        </picture>
+      </figure>
+      <div class="ruler" role="group" aria-label="Лінійка дня: години роботи філії в Ужгороді у будній день">
+        <p class="ruler__cap">Ваш день у клініці · Ужгород, будні</p>
+        <div class="ruler__row">
+          <p class="ruler__label"><span>Прийом лікарів</span> <b>8:00–19:00</b></p>
+          <div class="ruler__line"><span class="ruler__bar ruler__bar--visit" style="--w:100%"></span></div>
+        </div>
+        <div class="ruler__row">
+          <p class="ruler__label"><span>Забір аналізів <b>8:00–16:00</b></span> <em class="ruler__result" style="--n:7">→ результат того ж дня</em></p>
+          <div class="ruler__line">
+            <span class="ruler__bar ruler__bar--lab" style="--w:72.73%"></span>
+            <span class="ruler__bar ruler__bar--result" style="--l:72.73%;--w:27.27%"></span>
+          </div>
+        </div>
+        <div class="ruler__ticks" aria-hidden="true">
+          {ticks.map((t, i) => <span class:list={["ruler__tick", i === 0 && "is-first", i === ticks.length - 1 && "is-last"]} style={`--p:${t.p}%;--n:${i}`}>{t.h}</span>)}
+        </div>
+        <p class="ruler__note">Субота: прийом до 16:00, забір аналізів до 12:00. Нересниця: прийом 8:00–14:00, забір аналізів до 12:00.</p>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="family" rec="SM-R007" class="sec sec--surface" label="Послуги для дитини, дорослого і 40+">
+    <div class="container">
+      <h2>Оберіть свій сценарій</h2>
+      <div class="tabs" role="tablist" aria-label="Для кого" hidden>
+        {panels.map((p, i) => <button type="button" role="tab" id={`tab-${p.id}`} aria-controls={`panel-${p.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} class="tabs__tab">{p.tab}</button>)}
+      </div>
+      <div class="family__panels">
+        {panels.map((p, i) => (
+          <div class="panel" role="tabpanel" id={`panel-${p.id}`} aria-labelledby={`tab-${p.id}`} data-active={i === 0 ? "true" : "false"}>
+            <div class="panel__intro">
+              <h3>{p.h}</h3>
+              <p class="lead">{p.lead}</p>
+            </div>
+            <ul class="rows">
+              {p.rows.map((r) => (
+                <li><FutureLink note={note} class="row"><span class="row__name">{r.name}</span>{r.meta && <span class="row__meta">{r.meta}</span>}<span class="row__arrow" aria-hidden="true">→</span></FutureLink></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </Section>
+
+  <Section id="prices" rec="SM-R008,MA-R002" class="sec" label="Ціни">
+    <div class="container prices">
+      <div class="prices__head">
+        <h2>Ціни — одразу, без дзвінка</h2>
+        <p class="lead">Свої ціни клініка публікує повністю. Тут — основні, повний прайс буде окремою сторінкою.</p>
+        <FutureLink note={note} class="link link--inactive">Повний прайс <span class="link__arrow" aria-hidden="true">→</span></FutureLink>
+      </div>
+      <div>
+        <p class="prices__legend">Первинний прийом / повторний прийом</p>
+        <ol class="prices__list" data-draw>
+          {prices.map((p, i) => (
+            <li class="price" style={`--i:${i}`}>
+              <span class="price__name">{p.n}<small>{p.s}</small></span>
+              <span class="leader" aria-hidden="true"></span>
+              <span class="price__v">{p.old && <s><span class="visually-hidden">було </span>{p.old}</s>}{p.v}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </Section>
+
+  <Section id="lab" class="sec sec--surface" label="Власна лабораторія і діагностика">
+    <div class="container lab">
+      <div class="lab__main">
+        <h2>Власна лабораторія і діагностика</h2>
+        <p class="lead">Результати аналізів — того ж дня. Обстеження в одному місці, без поїздок між закладами.</p>
+        <ul class="rows rows--white">
+          {labRows.map((r) => <li><FutureLink note={note} class="row"><span class="row__name">{r.name}</span>{r.meta && <span class="row__meta">{r.meta}</span>}<span class="row__arrow" aria-hidden="true">→</span></FutureLink></li>)}
+        </ul>
+      </div>
+      <aside class="lab__side">
+        <figure class="lab__photo">
+          <img src="/img/dexa.webp" width="663" height="413" loading="lazy" decoding="async" alt="Апарат для DEXA-денситометрії у клініці" />
+        </figure>
+        <div class="hours">
+          <h3>Години забору аналізів</h3>
+          <dl>
+            <div><dt>Ужгород</dt><dd>Пн–Пт 8:00–16:00<br />Сб 8:00–12:00</dd></div>
+            <div><dt>Нересниця</dt><dd>Пн–Сб 8:00–12:00</dd></div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </Section>
+
+  <Section id="checkup" class="sec sec--dark" label="Check-Up і скринінг 40+">
+    <div class="container checkup">
+      <div class="checkup__main">
+        <h2>Check-Up і скринінг 40+: програми, а не поштучні послуги</h2>
+        <p class="lead">Національний скринінг здоров'я 40+ — безкоштовно за повідомленням у Дії. Клініка бере участь у програмі.</p>
+        <ol class="steps">
+          <li><b>1</b> Отримайте повідомлення в Дії</li>
+          <li><b>2</b> Оберіть зручну філію: Ужгород або Нересниця</li>
+          <li><b>3</b> Пройдіть скринінг у клініці</li>
+        </ol>
+        <BranchPicker class="picker--brand" label="Записатися на скринінг" />
+      </div>
+      <ul class="rows rows--dark">
+        {[{ name: "Check-Up: скринінгові програми", meta: "для профілактики" }, { name: "Check-Up: цільові програми", meta: "під конкретне питання" }, { name: "Baby Time", meta: "програма для немовлят" }].map((r) => <li><FutureLink note={note} class="row"><span class="row__name">{r.name}</span><span class="row__meta">{r.meta}</span><span class="row__arrow" aria-hidden="true">→</span></FutureLink></li>)}
+      </ul>
+    </div>
+  </Section>
+
+  <Section id="directions" class="sec" label="Усі напрямки">
+    <div class="container">
+      <h2>Усі напрямки клініки</h2>
+      <ul class="rows rows--cols">
+        {directions.map((r) => <li><h3 class="row-h"><FutureLink note={note} class="row"><span class="row__name">{r.name}</span>{r.meta && <span class="row__meta">{r.meta}</span>}<span class="row__arrow" aria-hidden="true">→</span></FutureLink></h3></li>)}
+      </ul>
+    </div>
+  </Section>
+
+  <Section id="principle" class="sec sec--surface" label="Доказова медицина">
+    <div class="container principle">
+      <h2>Що для нас означає доказова медицина</h2>
+      <blockquote class="principle__quote"><p>Ми не призначаємо аналізів, лікування чи препаратів без доведеної ефективності.</p></blockquote>
+      <div class="principle__cols">
+        <p>Власна лабораторія і діагностика в одному місці: результати аналізів — того ж дня.</p>
+        <p>Приміщення побудовані за принципами універсального дизайну й повністю адаптовані для маломобільних відвідувачів.</p>
+      </div>
+      <figure class="principle__photo">
+        <picture>
+          <source type="image/webp" srcset="/img/reception-wide-800.webp 800w, /img/reception-wide-1400.webp 1400w" sizes="(min-width: 1200px) 1200px, 92vw" />
+          <img src="/img/reception-wide-1400.webp" width="1400" height="784" loading="lazy" decoding="async" alt="Холл Кредоклінік: приймальна, зона очікування й вхід до кабінетів" />
+        </picture>
+      </figure>
+    </div>
+  </Section>
+
+  <Section id="contacts" class="sec" label="Філії і контакти">
+    <div class="container">
+      <h2>Дві філії: оберіть найближчу</h2>
+      <div class="branches">
+        {branches.map((b) => (
+          <article class="branch">
+            <h3>{b.city}</h3>
+            <p class="branch__addr">{b.addr}</p>
+            <dl class="branch__hours">
+              <div><dt>Прийом</dt><dd>{b.visit}</dd></div>
+              <div><dt>Забір аналізів</dt><dd>{b.lab}</dd></div>
+              <div><dt>Неділя</dt><dd>вихідний</dd></div>
+            </dl>
+            <a class="branch__tel" href={`tel:${b.tel}`}>{b.telv}</a>
+            <a class="link" href={map(b.q)} rel="noopener" target="_blank">Маршрут на карті <span class="link__arrow" aria-hidden="true">→</span></a>
+          </article>
+        ))}
+      </div>
+      <div class="contacts__more">
+        <BranchPicker />
+        <p>Або напишіть: <a href={TG} rel="noopener">Telegram</a> · <a href={MSG} rel="noopener">Messenger</a> · <a href="mailto:admin@credoclinic.com.ua">admin@credoclinic.com.ua</a></p>
+      </div>
+    </div>
+  </Section>
+
+  <footer slot="footer" class="footer">
+    <div class="container footer__grid">
+      <div>
+        <p class="footer__brand">CREDO CLINIC</p>
+        <p class="footer__muted">Клініка доказової медицини</p>
+        <p class="footer__muted footer__legal">ТОВ «Кредоклінік – клініка доказової медицини», код ЄДРПОУ 42523883</p>
+      </div>
+      <div>
+        <p class="footer__label">Філії</p>
+        <p>Ужгород, вул. Капушанська, 6А<br /><a href="tel:+380509113300">+38 (050) 911-33-00</a></p>
+        <p>Нересниця, вул. Грушевського, 30<br /><a href="tel:+380959113344">+38 (095) 911-33-44</a></p>
+      </div>
+      <div>
+        <p class="footer__label">Розділи</p>
+        <ul class="footer__list">
+          <li><FutureLink note={note}>Про нас</FutureLink></li>
+          <li><FutureLink note={note}>Наші спеціалісти</FutureLink></li>
+          <li><FutureLink note={note}>Повний прайс</FutureLink></li>
+          <li><FutureLink note={note}>Відгуки</FutureLink></li>
+          <li><FutureLink note={note}>Вакансії</FutureLink></li>
+        </ul>
+      </div>
+      <div>
+        <p class="footer__label">Зв'язок</p>
+        <ul class="footer__list">
+          <li><a href={TG} rel="noopener">Telegram</a></li>
+          <li><a href={MSG} rel="noopener">Messenger</a></li>
+          <li><a href="mailto:admin@credoclinic.com.ua">admin@credoclinic.com.ua</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer__bottom"><p>© 2026 Кредоклінік</p></div>
+  </footer>
+
+  <nav class="callbar" slot="footer" aria-label="Швидкий дзвінок" data-rec="R-001,SM-R006,MA-R001">
+    <a href="tel:+380509113300" aria-label="Зателефонувати в Ужгород"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Ужгород</a>
+    <a href="tel:+380959113344" aria-label="Зателефонувати в Нересницю"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Нересниця</a>
+  </nav>
+</Base>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tabs__tab"));
+  const panels = Array.from(document.querySelectorAll<HTMLElement>(".panel"));
+  function select(i: number, focus = false) {
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    panels.forEach((p, k) => { p.dataset.active = String(k === i); });
+    if (focus) tabs[i].focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(i));
+    t.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); select((i + 1) % tabs.length, true); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); select((i - 1 + tabs.length) % tabs.length, true); }
+    });
+  });
+  // Disclosure menus: close on outside click, Escape and anchor click.
+  const menus = Array.from(document.querySelectorAll<HTMLDetailsElement>("details.picker, details.nav__menu"));
+  document.addEventListener("click", (e) => {
+    const target = e.target as Node;
+    menus.forEach((d) => { if (d.open && (!d.contains(target) || (target as HTMLElement).closest?.("a"))) d.open = false; });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") menus.forEach((d) => { if (d.open) { d.open = false; (d.querySelector("summary") as HTMLElement)?.focus(); } });
+  });
+  menus.forEach((d) => d.addEventListener("toggle", () => { if (d.open) menus.forEach((o) => { if (o !== d) o.open = false; }); }));
+</script>
